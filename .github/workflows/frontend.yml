@@ -1,0 +1,24 @@
+name: Frontend
+on:
+  push:
+    paths: ["frontend/**", "Makefile", ".github/workflows/frontend.yml"]
+  pull_request:
+    paths: ["frontend/**", "Makefile", ".github/workflows/frontend.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  check-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+      - run: make install
+      - run: make check
+      - run: make build
