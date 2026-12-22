@@ -1,7 +1,8 @@
 import { locationLabel, site } from "@/config/site";
+import type { ClubSettings } from "@/lib/api";
 import { hoursLabel } from "@/lib/format";
 import { Icon } from "@/components/ui/Icon";
-export function Visit() {
+export function Visit({ settings }: { settings: ClubSettings }) {
   return (
     <section id="visit" className="visit">
       <div className="wrap visit-grid">
@@ -20,7 +21,7 @@ export function Visit() {
           </strong>
           <span>
             <Icon name="clock" />
-            Daily · {hoursLabel}
+            Daily · {hoursLabel(settings)}
           </span>
           <div className="flex flex-wrap gap-5">
             <a

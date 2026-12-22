@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/Icon";
 import type { Metadata } from "next";
 import { site } from "@/config/site";
+import { getSettings } from "@/lib/club";
 import { PageIntro } from "@/components/site/PageIntro";
 import { Visit } from "@/components/site/Visit";
 
@@ -10,7 +11,8 @@ export const metadata: Metadata = {
   title: "About",
   description: site.about.intro,
 };
-export default function About() {
+export default async function About() {
+  const settings = await getSettings();
   return (
     <>
       <PageIntro {...site.about} />
@@ -37,7 +39,7 @@ export default function About() {
           </Link>
         </div>
       </section>
-      <Visit />
+      <Visit settings={settings} />
     </>
   );
 }

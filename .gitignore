@@ -3,3 +3,9 @@
 /output/
 *.pdf
 /pickleball-project-handoff.md
+/backend/.env
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+/frontend/openapi.json

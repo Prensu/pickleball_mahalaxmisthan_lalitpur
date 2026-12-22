@@ -1168,3 +1168,206 @@ h3 {
     transition: none !important;
   }
 }
+
+/* ---------- Forms, booking and status ---------- */
+.field {
+  align-content: start;
+}
+/* The floating icons would cover inputs on phones. The footer has the same links. */
+body:has(main form) .social-float {
+  display: none;
+}
+.announcement {
+  padding: 0.6rem 1.2rem;
+  background: var(--lime);
+  color: #173c25;
+  text-align: center;
+  font-size: 0.92rem;
+  font-weight: 620;
+}
+button:disabled {
+  cursor: default;
+}
+.btn:disabled {
+  opacity: 0.6;
+  transform: none;
+}
+.btn.danger {
+  color: white;
+  background: #a13c2c;
+}
+.field textarea,
+.field select {
+  background: white;
+  width: 100%;
+  border: 1px solid #bac5b9;
+  border-radius: 0.4rem;
+  padding: 0.66rem 0.85rem;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 450;
+  min-height: 2.9rem;
+}
+.field textarea {
+  resize: vertical;
+}
+.field [aria-invalid="true"] {
+  border-color: #a13c2c;
+}
+.field small {
+  font-weight: 500;
+}
+.field-hint {
+  color: var(--muted);
+}
+.field-error,
+.form-error,
+.load-error p {
+  color: #a13c2c;
+}
+.form-error {
+  margin-top: 0.8rem;
+  font-weight: 580;
+}
+.bot-trap {
+  position: absolute;
+  left: -9999px;
+}
+.contact-form {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  max-width: 30rem;
+  align-content: start;
+}
+.contact-form .btn {
+  margin-top: 0.3rem;
+}
+.form-done {
+  font-size: 1.1rem;
+  font-weight: 620;
+}
+.plan-dark .field-error,
+.plan.plan-dark .form-error {
+  color: #ffc9b8;
+}
+.plan-dark .contact-form {
+  margin-top: 0.5rem;
+}
+.enquiry {
+  padding-bottom: clamp(3.5rem, 5.5vw, 6rem);
+}
+.enquiry h2 {
+  font-size: clamp(2.1rem, 3.5vw, 3.5rem);
+}
+.enquiry > p {
+  margin: 0.8rem 0 1.5rem;
+  color: var(--muted);
+}
+.footer-notice:not(:empty) {
+  margin-top: 0.6rem;
+  color: #eee;
+}
+.day-choices {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 1.2rem;
+}
+.day-choices button,
+.length-choices button {
+  background: #fff;
+  border: 1px solid #bfcbbd;
+  border-radius: 0.45rem;
+  padding: 0.55rem 0.2rem;
+  color: var(--ink);
+}
+.day-choices small,
+.day-choices strong {
+  display: block;
+}
+.day-choices strong {
+  margin-top: 0.2rem;
+  font-size: 1.2rem;
+  font-weight: 640;
+}
+.day-choices button[aria-pressed="true"],
+.length-choices button[aria-pressed="true"] {
+  background: #e4f0cd;
+  border-color: var(--forest);
+  box-shadow: inset 0 0 0 1px var(--forest);
+}
+.length-choices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+.length-choices button {
+  min-height: 2.9rem;
+  font-size: 0.92rem;
+  font-weight: 560;
+}
+.booking-fields .contact-fields + .field {
+  margin-top: 1rem;
+}
+.lookup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(2rem, 6vw, 6rem);
+  align-items: start;
+}
+.done-text {
+  display: grid;
+  justify-items: start;
+  gap: 1.1rem;
+}
+.done-text h2 {
+  font-size: clamp(2.1rem, 3.5vw, 3.5rem);
+  outline: none;
+}
+.booking-card {
+  position: static;
+}
+.booking-code {
+  margin-top: 0.9rem;
+  font-size: 2.3rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+}
+.badge {
+  display: inline-block;
+  padding: 0.2rem 0.65rem;
+  border-radius: 2rem;
+  font-size: 0.82rem;
+  font-weight: 640;
+  white-space: nowrap;
+}
+.badge.pending {
+  background: #fbe7b8;
+  color: #61430a;
+}
+.badge.confirmed {
+  background: #cfe9b8;
+  color: #1d4a1f;
+}
+.badge.cancelled {
+  background: #e4e4de;
+  color: #55584f;
+}
+.confirm-row {
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+}
+@media (max-width: 700px) {
+  .lookup-grid {
+    grid-template-columns: 1fr;
+  }
+  .day-choices {
+    gap: 0.3rem;
+  }
+  .day-choices small {
+    font-size: 0.75rem;
+  }
+}

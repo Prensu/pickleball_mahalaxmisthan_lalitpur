@@ -2,8 +2,10 @@ import { Hero } from "@/components/site/Hero";
 import { ClubFacts, Courts } from "@/components/site/Courts";
 import { Visit, VisitorGuide } from "@/components/site/Visit";
 import { site } from "@/config/site";
+import { getCourts, getSettings } from "@/lib/club";
 
-export default function Home() {
+export default async function Home() {
+  const [settings, courts] = await Promise.all([getSettings(), getCourts()]);
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "SportsActivityLocation",
@@ -16,7 +18,7 @@ export default function Home() {
       addressLocality: site.city,
       addressCountry: "NP",
     },
-    openingHours: `Mo-Su ${String(site.hours.open).padStart(2, "0")}:00-${site.hours.close}:00`,
+    openingHours: `Mo-Su ${settings.open_time}-${settings.close_time}`,
     ...(site.whatsapp && { telephone: "+" + site.whatsapp }),
   };
   return (
@@ -28,10 +30,10 @@ export default function Home() {
         }}
       />
       <Hero />
-      <ClubFacts />
-      <Courts />
+      <ClubFacts settings={settings} courts={courts} />
+      <Courts courts={courts} />
       <VisitorGuide />
-      <Visit />
+      <Visit settings={settings} />
     </>
   );
 }

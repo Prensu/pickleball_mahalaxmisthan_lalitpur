@@ -1,0 +1,47 @@
+name: Backend
+on:
+  push:
+    paths: ["backend/**", "frontend/src/types/**", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["backend/**", "frontend/src/types/**", ".github/workflows/backend.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: pickleball
+          POSTGRES_PASSWORD: pickleball
+          POSTGRES_DB: pickleball_test
+        ports: ["5433:5432"]
+        options: --health-cmd "pg_isready -U pickleball" --health-interval 2s --health-retries 20
+    env:
+      # The tests replace these. Exporting the API types needs them to start the app.
+      DATABASE_URL: postgresql://pickleball:pickleball@localhost:5433/pickleball_test
+      JWT_SECRET: only-for-ci-only-for-ci-only-for-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+        working-directory: backend
+      - run: uv run ruff check . && uv run ruff format --check .
+        working-directory: backend
+      - run: uv run pytest
+        working-directory: backend
+      - name: Models match the migrations
+        run: uv run alembic check
+        working-directory: backend
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm --dir frontend install --frozen-lockfile
+      - name: TypeScript types match the API
+        run: make types && git diff --exit-code frontend/src/types/api.d.ts

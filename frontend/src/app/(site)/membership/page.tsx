@@ -3,14 +3,17 @@ import type { Metadata } from "next";
 import { site } from "@/config/site";
 import { PageIntro } from "@/components/site/PageIntro";
 import { Icon } from "@/components/ui/Icon";
-import { rateLabel, whatsappUrl } from "@/lib/format";
+import { ContactForm } from "@/components/forms/ContactForm";
+import { getSettings } from "@/lib/club";
+import { formatNpr } from "@/lib/format";
 
 const content = site.membership;
 export const metadata: Metadata = {
   title: "Membership",
   description: content.intro,
 };
-export default function Membership() {
+export default async function Membership() {
+  const settings = await getSettings();
   return (
     <>
       <PageIntro {...content} />
@@ -20,7 +23,7 @@ export default function Membership() {
           <h2>{content.passTitle}</h2>
           <p>{content.passText}</p>
           <p className="price">
-            {rateLabel}
+            {formatNpr(settings.price_per_hour)}
             <small> / court hour</small>
           </p>
           <ul className="rule-list">
@@ -39,19 +42,11 @@ export default function Membership() {
           <Icon name="paddle" size={36} />
           <h2>{content.memberTitle}</h2>
           <p>{content.memberText}</p>
-          <div className="plan-bottom">
-            <a
-              href={whatsappUrl(content.enquiry)}
-              target="_blank"
-              rel="noreferrer"
-              className="btn lime"
-            >
-              Ask about membership
-            </a>
-            {!site.whatsapp && (
-              <small>Choose your club contact in WhatsApp.</small>
-            )}
-          </div>
+          <ContactForm
+            topic="membership"
+            label="Ask about membership"
+            placeholder="How many of you play, and which days suit you?"
+          />
         </article>
       </section>
     </>

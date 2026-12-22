@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { site } from "@/config/site";
 import { PageIntro } from "@/components/site/PageIntro";
 import { Icon } from "@/components/ui/Icon";
-import { whatsappUrl } from "@/lib/format";
+import { ContactForm } from "@/components/forms/ContactForm";
 
 const content = site.tournament;
 export const metadata: Metadata = {
@@ -29,25 +29,19 @@ export default function Tournament() {
           </p>
           <h2>{content.heading}</h2>
           <p>{content.text}</p>
-          <div className="flex flex-wrap items-center gap-5">
-            <a
-              className="btn green"
-              href={whatsappUrl(content.enquiry)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Ask about events
-            </a>
-            <Link className="text-link" href="/book">
-              Book practice time
-            </Link>
-          </div>
-          {!site.whatsapp && (
-            <small className="hint">
-              Choose your club contact in WhatsApp.
-            </small>
-          )}
+          <Link className="btn green" href="/book">
+            Book practice time
+          </Link>
         </div>
+      </section>
+      <section className="wrap enquiry">
+        <h2>Want to play?</h2>
+        <p>Leave your number and we’ll tell you when the next date is set.</p>
+        <ContactForm
+          topic="tournament"
+          label="Ask about events"
+          placeholder="Tell us your level and whether you have a partner."
+        />
       </section>
     </>
   );

@@ -1,215 +1,229 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { locationLabel, site } from "@/config/site";
 import {
-  clubClock,
+  api,
+  toApiError,
+  type ApiError,
+  type Booking,
+  type ClubSettings,
+  type Court,
+} from "@/lib/api";
+import {
+  addDays,
+  clubToday,
   dateLabel,
-  sessionPrice,
+  durationLabel,
+  firstBookableDay,
+  formatNpr,
+  sessionLabel,
   timeLabel,
+  toMinutes,
   whatsappUrl,
 } from "@/lib/format";
+import { BotTrap, Field } from "@/components/forms/Field";
 import { Icon } from "@/components/ui/Icon";
+import { BookingCard } from "./BookingCard";
+import { isOpen, useAvailability } from "./useAvailability";
 
-const slots = Array.from(
-  {
-    length:
-      ((site.hours.close - site.hours.open) * 60) / site.hours.slotMinutes,
-  },
-  (_, i) => site.hours.open * 60 + i * site.hours.slotMinutes,
-);
-type RequestDraft = {
-  courtId: string;
-  date: string;
-  slot: string;
-  name: string;
-  phone: string;
-};
+type Props = { courts: Court[]; settings: ClubSettings };
 
-export function BookingForm() {
-  const search = useSearchParams();
-  const preset =
-    site.courts.find((court) => court.id === search.get("court")) ??
-    site.courts[0];
-  return <RequestForm key={preset.id} initialCourt={preset.id} />;
-}
+export function BookingForm({ courts, settings }: Props) {
+  const slug = useSearchParams().get("court");
+  const [booking, setBooking] = useState<Booking | null>(null);
+  const [courtId, setCourtId] = useState(
+    () => (courts.find((court) => court.slug === slug) ?? courts[0])?.id,
+  );
+  const [today] = useState(clubToday);
+  const [date, setDate] = useState(() => firstBookableDay(settings));
+  const [sessions, setSessions] = useState(1);
+  const [start, setStart] = useState("");
+  const [error, setError] = useState<ApiError | null>(null);
+  const [isSending, setIsSending] = useState(false);
+  const { day, error: loadError, reload } = useAvailability(date);
 
-function RequestForm({ initialCourt }: { initialCourt: string }) {
-  const [clock, setClock] = useState(() => clubClock());
-  const [draft, setDraft] = useState<RequestDraft>(() => ({
-    courtId: initialCourt,
-    date: clock.day,
-    slot: "",
-    name: "",
-    phone: "",
-  }));
-  const [message, setMessage] = useState("");
-  const [notice, setNotice] = useState("");
-  const preview = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const id = window.setInterval(() => setClock(clubClock()), 30000);
-    return () => window.clearInterval(id);
-  }, []);
-  useEffect(() => {
-    if (message) preview.current?.focus();
-  }, [message]);
-
-  const court =
-    site.courts.find((item) => item.id === draft.courtId) ?? site.courts[0];
-  const isFuture = (minute: number) =>
-    draft.date > clock.day ||
-    (draft.date === clock.day && minute > clock.minute);
-  const hasSlot = draft.slot !== "" && isFuture(Number(draft.slot));
-  const period = hasSlot
-    ? `${timeLabel(Number(draft.slot))} – ${timeLabel(Number(draft.slot) + site.hours.slotMinutes)}`
-    : "Choose a time";
-  function change(field: keyof RequestDraft, value: string) {
-    setDraft((old) => ({
-      ...old,
-      [field]: value,
-      ...(field === "date" ? { slot: "" } : {}),
-    }));
-    setMessage("");
-    setNotice("");
+  const court = courts.find((item) => item.id === courtId);
+  if (!court) return <p>No courts are open for booking right now.</p>;
+  if (booking) {
+    return <BookingDone booking={booking} onAgain={() => setBooking(null)} />;
   }
-  function prepare(event: React.FormEvent<HTMLFormElement>) {
+
+  const slots = day?.courts.find((item) => item.court_id === court.id)?.slots ?? [];
+  const minutes = (day?.slot_minutes ?? settings.slot_minutes) * sessions;
+  const price = Math.round(
+    ((day?.price_per_hour ?? settings.price_per_hour) * minutes) / 60,
+  );
+  // A picked time only counts while it is still open for this court, day and length.
+  const startIndex = slots.findIndex((slot) => slot.start === start);
+  const picked = startIndex >= 0 && isOpen(slots, startIndex, sessions) ? start : "";
+  const lastDay = addDays(today, settings.max_days_ahead);
+  const week = Array.from({ length: 7 }, (_, i) => addDays(today, i)).filter(
+    (item) => item <= lastDay,
+  );
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const now = clubClock();
-    setClock(now);
-    if (
-      !draft.date ||
-      draft.slot === "" ||
-      draft.date < now.day ||
-      (draft.date === now.day && Number(draft.slot) <= now.minute)
-    ) {
-      setNotice("Choose a future date and start time.");
-      return;
-    }
-    const phone = draft.phone.replace(/[\s()-]/g, "");
-    if (!/^(?:\+?977)?9[678]\d{8}$/.test(phone)) {
-      setNotice(
-        "Enter a Nepal mobile number, such as 98XXXXXXXX, with or without +977.",
-      );
-      return;
-    }
-    if (draft.name.trim().length < 2) {
-      setNotice("Enter your name so the club can identify your request.");
-      return;
-    }
-    setNotice("");
-    setMessage(
-      [
-        `Court request for ${site.name}`,
-        court.name,
-        dateLabel(draft.date),
-        `${period} (Kathmandu time)`,
-        `Session total: ${sessionPrice}`,
-        `Name: ${draft.name.trim()}`,
-        `Mobile: ${phone}`,
-        "Please confirm this session.",
-      ].join("\n"),
-    );
-  }
-  async function copy() {
+    if (!picked) return;
+    const form = new FormData(event.currentTarget);
+    setIsSending(true);
+    setError(null);
     try {
-      await navigator.clipboard.writeText(message);
-      setNotice("Request copied.");
-    } catch {
-      setNotice("Select the request text above and copy it manually.");
+      setBooking(
+        await api<Booking>("/bookings", "POST", {
+          court_id: court!.id,
+          date,
+          start_time: picked,
+          sessions,
+          ...Object.fromEntries(form),
+        }),
+      );
+      setStart("");
+    } catch (failure) {
+      setError(toApiError(failure));
+      reload(); // someone may have taken the slot
     }
+    setIsSending(false);
   }
 
   return (
-    <form className="booking-grid" onSubmit={prepare}>
+    <form className="booking-grid" onSubmit={submit}>
       <div className="booking-fields">
         <fieldset>
           <legend>Choose your court</legend>
           <div className="court-choices">
-            {site.courts.map((c) => (
-              <label className="court-choice" key={c.id}>
+            {courts.map((item, index) => (
+              <label className="court-choice" key={item.id}>
                 <input
                   type="radio"
-                  name="court"
-                  value={c.id}
-                  checked={draft.courtId === c.id}
-                  onChange={() => change("courtId", c.id)}
+                  checked={item.id === court.id}
+                  onChange={() => setCourtId(item.id)}
                 />
                 <span>
-                  <small>Court {c.number}</small>
-                  <strong>{c.name}</strong>
+                  <small>Court {String(index + 1).padStart(2, "0")}</small>
+                  <strong>{item.name}</strong>
                 </span>
               </label>
             ))}
           </div>
         </fieldset>
+
         <fieldset>
-          <legend>Choose a session</legend>
-          <label className="field">
-            Date
-            <input
-              required
+          <legend>Choose a time</legend>
+          <div className="day-choices" role="group" aria-label="Date">
+            {week.map((item, index) => {
+              const [weekday, dayOfMonth] = dateLabel(item).split(" ");
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  aria-pressed={item === date}
+                  aria-label={dateLabel(item)}
+                  onClick={() => setDate(item)}
+                >
+                  <small>{index === 0 ? "Today" : weekday.replace(",", "")}</small>
+                  <strong>{dayOfMonth}</strong>
+                </button>
+              );
+            })}
+          </div>
+          <div className="contact-fields">
+            <Field
+              label="Or pick a date"
               type="date"
-              min={clock.day}
-              value={draft.date}
-              onChange={(e) => change("date", e.target.value)}
+              min={today}
+              max={lastDay}
+              value={date}
+              onChange={(event) => event.target.value && setDate(event.target.value)}
             />
-          </label>
+            <div className="field">
+              <span id="length-label">Length</span>
+              <div className="length-choices" role="group" aria-labelledby="length-label">
+                {[1, 2, 3].map((count) => (
+                  <button
+                    key={count}
+                    type="button"
+                    aria-pressed={count === sessions}
+                    onClick={() => setSessions(count)}
+                  >
+                    {durationLabel((minutes / sessions) * count)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
           <div className="field-title">
-            Start time{" "}
-            <small>Kathmandu time · {site.hours.slotMinutes} minutes</small>
+            Start time <small>Kathmandu time</small>
           </div>
-          <div className="slots" role="radiogroup" aria-label="Start time">
-            {slots.map((minute) => (
-              <label className="slot" key={minute}>
-                <input
-                  type="radio"
-                  name="slot"
-                  required
-                  disabled={!isFuture(minute)}
-                  checked={hasSlot && minute === Number(draft.slot)}
-                  onChange={() => change("slot", String(minute))}
-                />
-                <span>{timeLabel(minute)}</span>
-              </label>
-            ))}
-          </div>
-          {!slots.some(isFuture) && (
-            <p className="hint">Select a later date for more sessions.</p>
+          {loadError ? (
+            <div role="alert" className="load-error">
+              <p>{loadError}</p>
+              <button type="button" className="text-link" onClick={reload}>
+                Try again
+              </button>
+            </div>
+          ) : !day ? (
+            <p className="hint" role="status">
+              Loading open times…
+            </p>
+          ) : (
+            <>
+              <div className="slots" role="radiogroup" aria-label="Start time">
+                {slots.map((slot, index) => (
+                  <label className="slot" key={slot.start}>
+                    <input
+                      type="radio"
+                      disabled={!isOpen(slots, index, sessions)}
+                      checked={slot.start === picked}
+                      onChange={() => setStart(slot.start)}
+                    />
+                    <span>{timeLabel(toMinutes(slot.start))}</span>
+                  </label>
+                ))}
+              </div>
+              {!slots.some((_, index) => isOpen(slots, index, sessions)) && (
+                <p className="hint">
+                  No open times left. Try another court, day or a shorter session.
+                </p>
+              )}
+            </>
           )}
         </fieldset>
+
         <fieldset>
           <legend>Your details</legend>
           <div className="contact-fields">
-            <label className="field">
-              Name
-              <input
-                autoComplete="name"
-                required
-                minLength={2}
-                maxLength={80}
-                value={draft.name}
-                onChange={(e) => change("name", e.target.value)}
-              />
-            </label>
-            <label className="field">
-              Mobile number
-              <input
-                type="tel"
-                autoComplete="tel"
-                required
-                maxLength={24}
-                placeholder="98XXXXXXXX"
-                value={draft.phone}
-                onChange={(e) => change("phone", e.target.value)}
-              />
-            </label>
+            <Field
+              label="Name"
+              name="customer_name"
+              autoComplete="name"
+              required
+              minLength={2}
+              maxLength={80}
+              error={error?.detail.customer_name}
+            />
+            <Field
+              label="Mobile number"
+              name="customer_phone"
+              type="tel"
+              autoComplete="tel"
+              placeholder="98XXXXXXXX"
+              required
+              maxLength={24}
+              error={error?.detail.customer_phone}
+            />
           </div>
+          <Field label="Note for the club (optional)" name="note" maxLength={300} />
+          <BotTrap />
         </fieldset>
       </div>
+
       <aside className="summary">
         <p className="kicker">
           <span />
-          Booking request
+          Your booking
         </p>
         <h2>Your session.</h2>
         <p className="summary-location">
@@ -223,52 +237,80 @@ function RequestForm({ initialCourt }: { initialCourt: string }) {
           </div>
           <div>
             <dt>Date</dt>
-            <dd>{draft.date ? dateLabel(draft.date) : "Choose a date"}</dd>
+            <dd>{dateLabel(date)}</dd>
           </div>
           <div>
             <dt>Time</dt>
-            <dd>{period}</dd>
+            <dd>
+              {picked
+                ? `${timeLabel(toMinutes(picked))} – ${timeLabel(toMinutes(picked) + minutes)}`
+                : "Choose a time"}
+            </dd>
           </div>
           <div>
-            <dt>Duration</dt>
-            <dd>{site.hours.slotMinutes} minutes</dd>
+            <dt>Length</dt>
+            <dd>{durationLabel(minutes)}</dd>
           </div>
           <div className="summary-total">
-            <dt>Session total</dt>
-            <dd>{sessionPrice}</dd>
+            <dt>Total</dt>
+            <dd>{formatNpr(price)}</dd>
           </div>
         </dl>
-        <p className="summary-note">
-          Availability is confirmed by the club after you share your request.
-        </p>
-        {message && hasSlot ? (
-          <div className="request-preview" tabIndex={-1} ref={preview}>
-            <h3>Your request is ready</h3>
-            <pre>{message}</pre>
-            <a
-              className="btn green"
-              href={whatsappUrl(message)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              {site.whatsapp ? "Send to club on WhatsApp" : "Share on WhatsApp"}
-            </a>
-            {!site.whatsapp && (
-              <small>Choose your club contact in WhatsApp.</small>
-            )}
-            <button type="button" onClick={copy} className="text-link">
-              Copy request details
-            </button>
-          </div>
-        ) : (
-          <button type="submit" className="btn green">
-            Prepare request
-          </button>
+        <p className="summary-note">Pay at the club. No payment is taken here.</p>
+        <button className="btn green" disabled={!picked || isSending}>
+          {isSending ? "Sending…" : picked ? "Book this court" : "Choose a time first"}
+        </button>
+        {error && (
+          <p role="alert" className="form-error">
+            {error.message}
+          </p>
         )}
-        <p role="status" className="notice">
-          {notice}
-        </p>
       </aside>
     </form>
+  );
+}
+
+function BookingDone({
+  booking,
+  onAgain,
+}: {
+  booking: Booking;
+  onAgain: () => void;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Move focus to the result, so it is on screen and read out by screen readers.
+  useEffect(() => heading.current?.focus(), []);
+  const session = sessionLabel(booking.start_at, booking.end_at);
+  const message = `Hello! I booked ${booking.court_name} on ${session.date}, ${session.time}. My code is ${booking.code}.`;
+
+  return (
+    <div className="lookup-grid">
+      <div className="done-text">
+        <h2 ref={heading} tabIndex={-1}>
+          Your slot is held.
+        </h2>
+        <p>
+          The club will confirm it soon. Save your code: you need it to check or
+          cancel this booking.
+        </p>
+        <Link className="btn green" href={`/book/status?code=${booking.code}`}>
+          Check this booking
+        </Link>
+        {site.whatsapp && (
+          <a
+            className="text-link"
+            href={whatsappUrl(message)}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Message the club on WhatsApp
+          </a>
+        )}
+        <button className="text-link" onClick={onAgain}>
+          Book another court
+        </button>
+      </div>
+      <BookingCard booking={booking} />
+    </div>
   );
 }

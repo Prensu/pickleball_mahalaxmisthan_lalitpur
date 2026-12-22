@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { FaFacebook, FaInstagram, FaRegEnvelope, FaWhatsapp } from "react-icons/fa";
+import { FaFacebook, FaInstagram, FaWhatsapp } from "react-icons/fa";
 import { locationLabel, site } from "@/config/site";
+import type { ClubSettings } from "@/lib/api";
 import { hoursLabel } from "@/lib/format";
+import { NewsletterForm } from "@/components/forms/NewsletterForm";
 import { Brand } from "./Brand";
 
-export function Footer() {
-  const signupUrl = process.env.NEXT_PUBLIC_NEWSLETTER_FORM_URL;
-
+export function Footer({ settings }: { settings: ClubSettings }) {
   return (
     <footer className="footer">
       <div className="wrap footer-inner">
@@ -24,6 +24,7 @@ export function Footer() {
           </nav>
           <nav aria-labelledby="footer-resources">
             <h2 id="footer-resources">Resources</h2>
+            <Link href="/book/status">Check a booking</Link>
             <Link href="/#courts">Our courts</Link>
             <Link href="/#etiquette">Court etiquette</Link>
             <Link href="/#club-faqs">Club FAQs</Link>
@@ -31,7 +32,7 @@ export function Footer() {
           <section>
             <h2>Visit the club</h2>
             <p>{locationLabel}, {site.country}</p>
-            <p>Daily · {hoursLabel}</p>
+            <p>Daily · {hoursLabel(settings)}</p>
             <a href={site.mapsUrl}>Get directions</a>
           </section>
           <section>
@@ -45,15 +46,7 @@ export function Footer() {
           </section>
         </div>
         <div className="footer-newsletter">
-          <form action={signupUrl} method="post">
-            <label htmlFor="footer-email"><FaRegEnvelope aria-hidden="true" />
-              {signupUrl ? "Get club news and tournament updates by email." : "Club newsletter signups are currently paused."}
-            </label>
-            <div className="footer-subscribe">
-              <input id="footer-email" name="email" type="email" autoComplete="email" placeholder="your@email.com" required disabled={!signupUrl} />
-              <button type="submit" disabled={!signupUrl}>Subscribe</button>
-            </div>
-          </form>
+          <NewsletterForm />
         </div>
         <div className="footer-bottom">
           <small>© {new Date().getFullYear()} {site.name}. All rights reserved.</small>

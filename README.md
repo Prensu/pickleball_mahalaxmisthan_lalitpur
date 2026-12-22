@@ -1,67 +1,109 @@
 # Valley Pickleball Club
 
-A public website for a pickleball club in Mahalaxmisthan, Lalitpur, Nepal. Visitors can explore three outdoor courts, learn about memberships and tournaments, and send a court request through WhatsApp.
+Website and booking system for a pickleball club in Mahalaxmisthan, Lalitpur, Nepal. Visitors see open court times and book one. The club confirms bookings in a private admin.
 
-The site uses Next.js 16 App Router, React 19, TypeScript, and Tailwind CSS 4. It exports static files and runs without a database or API server.
+- **Frontend:** Next.js 16, React 19, TypeScript, Tailwind CSS 4
+- **Backend:** FastAPI, SQLAlchemy 2, Alembic
+- **Database:** PostgreSQL
 
-## Run locally
+```
+Browser -> Next.js (port 3000) -> /api/* forwarded -> FastAPI (port 8000) -> PostgreSQL (port 5433)
+```
 
-Install Node.js 22.13 or later, pnpm 11.5.2, and Make. From the repository root, run
+## Run it locally
+
+You need [Node.js 22.13+](https://nodejs.org), [pnpm](https://pnpm.io/installation), [uv](https://docs.astral.sh/uv/getting-started/installation/) (it also installs Python), [Docker](https://docs.docker.com/get-docker/) and Make.
+
+**1. Set everything up** (first time only)
 
 ```sh
-make install
+make setup
+```
+
+It ends with:
+
+```
+Settings: added
+Courts: added 3
+Admin: admin@example.com is ready
+Seed finished
+```
+
+**2. Start the API and the site**
+
+```sh
 make dev
 ```
 
-Open [localhost:3000](http://localhost:3000). You can preview the site without configuring any external services.
+**3. Open the pages**
 
-| From the repository root | From `frontend/` | Purpose |
-| --- | --- | --- |
-| `make install` | `pnpm install --frozen-lockfile` | Install the locked dependencies |
-| `make dev` | `pnpm dev` | Start the development server |
-| `make check` | `pnpm typecheck` | Generate route types and check TypeScript |
-| `make build` | `pnpm build` | Export the site to `frontend/out/` |
+| Address | What it is |
+| --- | --- |
+| [localhost:3000](http://localhost:3000) | The public site |
+| [localhost:3000/admin](http://localhost:3000/admin) | The admin. Your email and password are in `backend/.env`. |
+| [localhost:8000/docs](http://localhost:8000/docs) | Every API route, which you can try out |
+
+No Docker? Create a free Postgres database at [Neon](https://neon.tech), run `make env`, put its URL in `backend/.env` as `DATABASE_URL`, then run `make install migrate seed`.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `make dev` | Run the API and the site |
+| `make db` | Start the local database, for example after a restart |
+| `make test` | Run the backend tests on a separate test database |
+| `make check` | Check code style and types |
+| `make build` | Build the site for production |
+| `make types` | Update the frontend types after you change the API |
+| `make migrate` | Apply new database migrations |
 
 ## How booking works
 
-1. Select a court on the homepage or open [Book Now](http://localhost:3000/book/) directly.
-2. Choose a date and time, then enter a name and Nepal mobile number. The form filters past start times using the Kathmandu time zone.
-3. Review the court, time, and price. Copy the request or open WhatsApp to send it.
+1. A visitor picks a court, day, length and an open time, then enters a name and Nepal mobile number.
+2. The API saves the booking as **pending**, and that slot is taken straight away. The visitor gets a code such as `VP-7KQ2MD`.
+3. The club opens **Admin > Bookings** and presses **Confirm**, then **WhatsApp** to send the customer a ready-made message.
+4. The visitor can check or cancel the booking at `/book/status` with the code and phone number.
 
-**The club confirms availability manually.** The site does not track live availability or reserve a slot when a visitor prepares a request.
-
-## Configure the site
-
-For local overrides, copy [the environment template](frontend/.env.example) to `frontend/.env.local` if that file does not already exist.
-
-```sh
-cp -n frontend/.env.example frontend/.env.local
-```
-
-These settings are public and embedded at build time. Keep secrets out of them. Restart the development server after edits and rebuild before deploying changes.
-
-| Variable | Value |
-| --- | --- |
-| `NEXT_PUBLIC_CLUB_WHATSAPP` | Club number with country code. Leave blank to let visitors select a recipient. |
-| `NEXT_PUBLIC_SITE_URL` | Public origin for metadata, sitemap, and robots. Defaults to `http://localhost:3000`. |
-| `NEXT_PUBLIC_CLUB_INSTAGRAM_URL` | Full Instagram profile URL |
-| `NEXT_PUBLIC_CLUB_FACEBOOK_URL` | Full Facebook page URL |
-| `NEXT_PUBLIC_NEWSLETTER_FORM_URL` | Newsletter endpoint that accepts a POST with an `email` field |
+Two people cannot book the same slot, even at the same moment. A PostgreSQL rule called `no_overlap` refuses the second booking (see `backend/alembic/versions/0001_initial.py`).
 
 ## Where to make changes
 
-| Path | What it controls |
+| To change | Go to |
 | --- | --- |
-| [Club configuration](frontend/src/config/site.ts) | Venue, map, hours, pricing, court descriptions, memberships, tournaments, and FAQs |
-| [App routes](frontend/src/app/) | Home, About, Membership, Book Now, Tournament, and metadata |
-| [Booking components](frontend/src/components/booking/) | Court selection and request form |
-| [Site components](frontend/src/components/site/) | Shared page sections, navigation, and footer |
-| [Images](frontend/public/images/) | Court photos and other site imagery |
+| Price, hours, session length, notice bar | Admin > Settings |
+| Court names, descriptions, closing a court | Admin > Courts |
+| Page text, FAQs, address | `frontend/src/config/site.ts` |
+| WhatsApp number and social links | `frontend/.env.local` (copy `frontend/.env.example`) |
+| Booking rules | `backend/app/modules/booking/service.py` |
+| Admin password | Set `ADMIN_PASSWORD` in `backend/.env`, then `cd backend && uv run python seed.py --reset-password` |
 
-## Build and deploy
+Each backend feature is one folder in `backend/app/modules/`:
 
-Run `make check` and `make build` before publishing. The [GitHub Actions workflow](.github/workflows/frontend.yml) runs both after installing dependencies on relevant pushes and pull requests.
+- `models.py`: the database tables
+- `schemas.py`: what the API accepts and returns
+- `router.py`: the web addresses (routes)
+- `service.py`: the rules (bookings only)
 
-Set the public environment variables in your build environment. On Vercel, select `frontend` as the project root. For a static host, publish the contents of `frontend/out/` and enable directory index serving for routes such as `/book/`.
+## Change the database
 
-Before launch, verify the venue details, replace the neighborhood map link with the exact court pin, and confirm the hours and rates. Open a test request in WhatsApp to check the recipient and message before sending.
+1. Edit a `models.py` file.
+2. Create a migration: `cd backend && uv run alembic revision --autogenerate --rev-id 0002 -m "add something"`
+3. Read the new file in `backend/alembic/versions/`, then run `make migrate`.
+
+## Deploy
+
+**API and database on Render.** Choose New > Blueprint and select this repository. Render reads `render.yaml` and asks for `ADMIN_EMAIL` and `ADMIN_PASSWORD` (10 or more characters). Check how long Render keeps a free database before you rely on it. To use Neon or Supabase instead, set `DATABASE_URL` to their connection URL.
+
+**Site on Vercel.** Import the repository, set the root directory to `frontend`, and add:
+
+| Variable | Value |
+| --- | --- |
+| `API_URL` | The Render address, such as `https://valley-pickleball-api.onrender.com` |
+| `NEXT_PUBLIC_SITE_URL` | The public site address |
+| `NEXT_PUBLIC_CLUB_WHATSAPP`, `NEXT_PUBLIC_CLUB_INSTAGRAM_URL`, `NEXT_PUBLIC_CLUB_FACEBOOK_URL` | The club's own accounts |
+
+**Check the rate limits.** The API limits requests per visitor, so it must know each visitor's real IP. `TRUSTED_PROXY_COUNT` says how many proxies are in front of it. After deploying, enter a wrong admin password 11 times and find `Rate limit on` in the Render log. Your own IP should be the `TRUSTED_PROXY_COUNT`-th address from the right. If it is not, correct the number, or all visitors will share one limit.
+
+**Optional email alerts.** Set `RESEND_API_KEY`, `EMAIL_FROM` and `NOTIFY_EMAIL` on the API to email the club about each booking and message.
+
+**Before launch:** confirm the venue details, replace the neighborhood map link in `site.ts` with the exact pin, and make one real test booking.

@@ -1,4 +1,5 @@
-// Initial club content from the handoff. Confirm the venue details before launch.
+// Text and contact details for the site. Confirm the venue details before launch.
+// Prices, opening hours, courts and the notice bar are edited in the admin at /admin.
 export const site = {
   name: "Valley Pickleball Club",
   wordmark: ["VALLEY", "PICKLEBALL CLUB"],
@@ -15,8 +16,6 @@ export const site = {
   facebookUrl:
     process.env.NEXT_PUBLIC_CLUB_FACEBOOK_URL || "https://www.facebook.com/",
   origin: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
-  hours: { open: 6, close: 22, slotMinutes: 60 },
-  hourlyRate: 1300,
   nav: [
     { label: "About", href: "/about" },
     { label: "Membership", href: "/membership" },
@@ -24,7 +23,7 @@ export const site = {
     { label: "Tournament", href: "/tournament" },
   ],
   description:
-    "Three outdoor pickleball courts in Mahalaxmisthan, Lalitpur. Explore the club, choose a court and request a session.",
+    "Three outdoor pickleball courts in Mahalaxmisthan, Lalitpur. Explore the club, choose a court and book a session.",
   hero: {
     eyebrow: "Lalitpur’s outdoor pickleball club",
     title: ["MEET YOU", "ON COURT."],
@@ -47,7 +46,7 @@ export const site = {
     label: "Book now",
     title: "Get on court.",
     intro:
-      "Choose your court and preferred time. Share your request with the club to confirm your session.",
+      "Pick a court and an open time. Your slot is held for you as soon as you send the request, and the club confirms it.",
   },
   courtSpecs: "44 × 20 ft playing area · 7 ft kitchen on each side",
   essentials: {
@@ -61,26 +60,24 @@ export const site = {
     intro:
       "Three ways to play, from a quiet warm-up to a lively doubles match. Pick a court that feels like yours.",
   },
-  courts: [
+  // The live list comes from the database. This copy is used only if the API is off at build time.
+  fallbackCourts: [
     {
-      id: "garden",
-      number: "01",
+      slug: "garden",
       name: "The Garden Court",
       theme: "garden",
       description:
         "Ease into your morning with a gentle rally. Our pick for first games and finding your rhythm.",
     },
     {
-      id: "center",
-      number: "02",
+      slug: "center",
       name: "Center Court",
       theme: "center",
       description:
         "Bring your regular four and settle in for a doubles match in the heart of the club.",
     },
     {
-      id: "terrace",
-      number: "03",
+      slug: "terrace",
       name: "The Terrace Court",
       theme: "terrace",
       description:
@@ -93,7 +90,7 @@ export const site = {
     intro:
       "Valley Pickleball Club is a place to play in Mahalaxmisthan, Lalitpur. Come for an hour with a friend or bring a full doubles team.",
     heading: "Small club. Plenty of play.",
-    text: "Our three outdoor courts share one simple setup. Choose your court, send us your preferred time, and we’ll confirm the details before you arrive. Paddles, balls and drinking water are included in every session.",
+    text: "Our three outdoor courts share one simple setup. Choose your court, pick an open time, and we’ll confirm the details before you arrive. Paddles, balls and drinking water are included in every session.",
   },
   rules: [
     "Wear clean, non-marking court shoes.",
@@ -116,7 +113,7 @@ export const site = {
     ],
     [
       "How do I confirm a session?",
-      "Choose a court and time on the booking page, then share the request with the club. Your session is confirmed when the club replies.",
+      "Choose a court and an open time on the booking page. The slot is held for you, and you get a booking code. Your session is confirmed when the club approves it.",
     ],
     [
       "Can we play doubles?",
@@ -127,8 +124,8 @@ export const site = {
       "Check with the club before travelling. If the court is too wet to play, ask about moving your session.",
     ],
     [
-      "How can I change my request?",
-      "Reply to the club in the same conversation with your original court, date and time and your preferred change.",
+      "How can I check or cancel a booking?",
+      "Open “Check a booking” at the bottom of the page and enter your booking code and mobile number. To change the time, cancel and book a new slot.",
     ],
   ],
   visit: {
@@ -146,9 +143,7 @@ export const site = {
     benefits: ["Choose any club court", "Paddles, balls and water included"],
     memberTitle: "Club membership",
     memberText:
-      "Membership details and rates are being finalized. Get in touch about recurring play, your usual group size and preferred days.",
-    enquiry:
-      "Hello! I’d like to know about membership and regular sessions at Valley Pickleball Club.",
+      "Membership details and rates are being finalized. Tell us about your usual group size and preferred days, and we’ll get back to you.",
   },
   tournament: {
     label: "Tournament",
@@ -158,8 +153,6 @@ export const site = {
     status: "No upcoming dates",
     heading: "The next club tournament",
     text: "The next date and draw have yet to be announced. Ask the club about upcoming events, or book a practice session with your partner.",
-    enquiry:
-      "Hello! I’d like to hear about the next tournament at Valley Pickleball Club.",
   },
 } as const;
 

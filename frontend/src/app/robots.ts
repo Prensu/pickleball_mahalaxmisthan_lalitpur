@@ -4,7 +4,7 @@ import { site } from "@/config/site";
 export const dynamic = "force-static";
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: "*", allow: "/" },
+    rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api"] },
     sitemap: new URL("/sitemap.xml", site.origin).href,
   };
 }

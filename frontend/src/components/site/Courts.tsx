@@ -1,17 +1,25 @@
 import Link from "next/link";
 import { site } from "@/config/site";
-import { hoursLabel, rateLabel } from "@/lib/format";
+import type { ClubSettings, Court } from "@/lib/api";
+import { formatNpr, hoursLabel } from "@/lib/format";
 import { Icon } from "@/components/ui/Icon";
 
-export function ClubFacts() {
+export function ClubFacts({
+  settings,
+  courts,
+}: {
+  settings: ClubSettings;
+  courts: Court[];
+}) {
   const facts = [
     {
       icon: "court",
-      title: site.courts.length + " outdoor courts",
+      title: `${courts.length} outdoor ${courts.length === 1 ? "court" : "courts"}`,
       meta: site.essentials.play,
     },
-    { icon: "clock", title: hoursLabel, meta: "Open every day" },
-    { icon: "ticket", title: rateLabel + " / hour", meta: "Per court" },
+    { icon: "clock", title: hoursLabel(settings), meta: "Open every day" },
+    { icon: "ticket", title: formatNpr(settings.price_per_hour) + " / hour",
+      meta: "Per court" },
     {
       icon: "paddle",
       title: site.essentials.included,
@@ -34,7 +42,7 @@ export function ClubFacts() {
     </section>
   );
 }
-export function Courts() {
+export function Courts({ courts }: { courts: Court[] }) {
   return (
     <section id="courts" className="wrap section-pad">
       <div className="section-head">
@@ -48,7 +56,7 @@ export function Courts() {
         <p>{site.courtSection.intro}</p>
       </div>
       <div className="court-grid">
-        {site.courts.map((court) => (
+        {courts.map((court, index) => (
           <article className="court-card" key={court.id}>
             <div className={`court-art ${court.theme}`} aria-hidden="true">
               <div className="court-plan">
@@ -56,12 +64,12 @@ export function Courts() {
                 <b />
                 <i />
               </div>
-              <span className="court-art-label">Court {court.number}</span>
+              <span className="court-art-label">Court {String(index + 1).padStart(2, "0")}</span>
             </div>
             <div className="court-content">
               <h3>{court.name}</h3>
               <p>{court.description}</p>
-              <Link className="text-link" href={`/book?court=${court.id}`}>
+              <Link className="text-link" href={`/book?court=${court.slug}`}>
                 Book this court
               </Link>
             </div>
